@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abstinenzkalender</title>
+<meta name="theme-color" content="#2f7d6d">
+<meta name="description" content="Abstinenz- und Craving-Kalender. Deine Daten bleiben auf deinem Gerät.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Abstinenz">
+<style>
+:root{
+  --bg:#f5f4ef; --card:#ffffff; --ink:#1f2a2e; --muted:#62707a; --line:#e3e1d9;
+  --accent:#2f7d6d; --accent-soft:#dcefe9; --warm:#c9873a; --warm-soft:#f7ead8;
+  --empty:#efede6; --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#141a1c;--card:#1d2629;--ink:#e8eeec;--muted:#9aa8ad;--line:#2c383c;
+  --accent:#5cbfa8;--accent-soft:#1f3d37;--warm:#e0a560;--warm-soft:#3d3020;--empty:#253033;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+.app{max-width:520px;margin:0 auto;padding:16px 16px 96px}
+header{display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px}
+header h1{font-size:20px;margin:0;letter-spacing:-.01em}
+.badge{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:4px 10px;border-radius:99px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.hero{text-align:center;padding:26px 18px}
+.hero .big{font-size:64px;font-weight:700;line-height:1;color:var(--accent);letter-spacing:-.03em}
+.hero .lbl{color:var(--muted);margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 6px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted)}
+.progress{height:10px;background:var(--empty);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.small{font-size:13px;color:var(--muted)}
+h2{font-size:16px;margin:0 0 12px}
+.motiv{background:var(--accent-soft);border-color:transparent}
+.motiv.warm{background:var(--warm-soft)}
+.motiv p{margin:0}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+button,.btn{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;background:var(--empty);color:var(--ink);text-decoration:none;display:inline-block;text-align:center}
+button.primary,.btn.primary{background:var(--accent);color:#fff}
+button.warm{background:var(--warm-soft);color:var(--ink)}
+button.sel{outline:3px solid var(--accent);outline-offset:1px}
+button.warm.sel{outline-color:var(--warm)}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.danger{background:transparent;border:1px solid #c45;color:#c45}
+.grow{flex:1}
+label{display:block;font-size:14px;color:var(--muted);margin:12px 0 6px}
+input,textarea,select{width:100%;font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+input[type=range]{padding:0;accent-color:var(--accent)}
+.moods{display:flex;gap:6px}
+.moods button{flex:1;font-size:22px;padding:8px 0;background:var(--bg)}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cal-head button{padding:8px 14px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal .wd{font-size:12px;color:var(--muted);text-align:center;padding-bottom:4px}
+.day{aspect-ratio:1;border-radius:10px;background:var(--empty);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;border:2px solid transparent;position:relative;padding:0;}
+.day.out{visibility:hidden}
+.day.future{opacity:.35;cursor:default}
+.day.abst{background:var(--accent);color:#fff}
+.day.lapse{background:var(--warm-soft);color:var(--ink);border-color:var(--warm)}
+.day.today{border-color:var(--ink)}
+.day.before{opacity:.5}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px}
+.miles{display:flex;flex-wrap:wrap;gap:8px}
+.mile{font-size:13px;padding:6px 10px;border-radius:99px;background:var(--empty);color:var(--muted)}
+.mile.got{background:var(--accent-soft);color:var(--ink);font-weight:600}
+pre.report{white-space:pre-wrap;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);padding:12px;border-radius:10px;max-height:320px;overflow:auto;margin:12px 0}
+.check{display:flex;gap:10px;align-items:center;margin:10px 0;color:var(--ink);font-size:15px}
+.check input{width:auto}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center}
+nav .inner{display:flex;max-width:520px;width:100%}
+nav button{flex:1;background:none;border-radius:0;padding:10px 4px 14px;font-size:12px;color:var(--muted)}
+nav button .ic{display:block;font-size:20px;line-height:1.2}
+nav button.on{color:var(--accent);font-weight:600}
+.hidden{display:none!important}
+.day .dot{position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--warm)}
+.day .q{position:absolute;bottom:2px;font-size:9px;font-weight:700}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:44px;padding:10px 0;font-size:18px}
+.qty input{text-align:center;font-size:18px;font-weight:600}
+.week{margin-top:16px}
+.week h3{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:600}
+.trow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.trow .d{font-size:14px}
+.trow .anc{display:block;font-size:12px;color:var(--warm);font-weight:600}
+.trow .ctl{display:flex;gap:6px;align-items:center}
+.trow .ctl button{padding:8px 10px;font-size:13px}
+.trow .ctl input{width:56px;padding:8px 6px;text-align:center}
+.trow.miss .d{color:var(--muted)}
+.anchors li{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.anchors{list-style:none;padding:0;margin:8px 0 0}
+.anchors li button{padding:4px 10px;font-size:13px}
+.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 11px;font-size:13px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.chip.sel{background:var(--warm-soft);border-color:var(--warm);outline:none}
+.day.pick{outline:3px solid var(--ink);outline-offset:1px}
+.scale{height:10px;border-radius:99px;background:linear-gradient(90deg,rgba(205,92,60,.12),rgba(205,92,60,1));margin:10px 0 4px}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;margin-top:10px}
+@media (min-width:900px){.app,nav .inner,.modal{max-width:640px}}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.modal{background:var(--card);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 16px 28px;max-height:90vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:18px}
+@media print{nav,header .badge,.noprint,#v-report .btnrow,#v-report label,#v-report select,#v-report input{display:none!important} body{background:#fff} .card{border:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Abstinenzkalender</h1>
+    <span class="badge" id="badge"></span>
+  </header>
+
+  <!-- ONBOARDING -->
+  <section id="v-setup" class="hidden">
+    <div class="card">
+      <h2>Willkommen</h2>
+      <p class="small" style="margin-top:0">Ein paar Angaben zum Start. Alles bleibt auf diesem Gerät, nichts wird an einen Server geschickt.</p>
+      <label for="s-name">Vorname oder Kürzel (optional)</label>
+      <input id="s-name" placeholder="z. B. M.K.">
+      <label for="s-subst">Worauf verzichtest du?</label>
+      <input id="s-subst" placeholder="z. B. Alkohol" value="Alkohol">
+      <label for="s-start">Seit wann bist du abstinent?</label>
+      <input id="s-start" type="date">
+      <label for="s-ther">E-Mail deiner Therapeutin / deines Therapeuten (optional)</label>
+      <input id="s-ther" type="email" placeholder="praxis@beispiel.de">
+      <div class="btnrow" style="margin-top:18px">
+        <button class="primary grow" onclick="finishSetup()">Los geht's</button>
+      </div>
+      <div class="btnrow" style="margin-top:10px">
+        <button class="ghost grow" onclick="loadDemo()">Mit Beispieldaten ausprobieren</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HEUTE -->
+  <section id="v-today" class="hidden">
+    <div class="card hero">
+      <div class="big" id="streak">0</div>
+      <div class="lbl" id="streakLbl">Tage abstinent in Folge</div>
+      <div class="stats">
+        <div class="stat"><b id="st-total">0</b><span>abstinente Tage gesamt</span></div>
+        <div class="stat"><b id="st-rate">–</b><span>Anteil abstinent</span></div>
+        <div class="stat"><b id="st-best">0</b><span>längste Serie</span></div>
+      </div>
+    </div>
+
+    <div class="card motiv" id="motivCard"><p id="motivText"></p></div>
+
+    <div class="card">
+      <h2 id="todayTitle">Wie war dein Tag heute?</h2>
+      <div class="btnrow">
+        <button class="primary grow" id="btnAbst" onclick="openEntry(todayKey(),'abst')">Heute abstinent</button>
+        <button class="warm grow" id="btnLapse" onclick="openEntry(todayKey(),'lapse')">Heute konsumiert</button>
+      </div>
+      <p class="small" id="todayState" style="margin-bottom:0"></p>
+    </div>
+
+    <div class="card">
+      <h2>Schnell</h2>
+      <div class="btnrow">
+        <button class="warm grow" onclick="show('crav')">Suchtdruck eintragen</button>
+        <button class="ghost grow" onclick="quickReport()">Bericht an Therapeut senden</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Nächstes Etappenziel</h2>
+      <div id="nextMile" class="small"></div>
+      <div class="progress"><i id="mileBar" style="width:0"></i></div>
+      <div class="miles" id="miles" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- KALENDER -->
+  <section id="v-cal" class="hidden">
+    <div class="card">
+      <div class="cal-head">
+        <button class="ghost" onclick="shiftMonth(-1)" aria-label="Vorheriger Monat">‹</button>
+        <h2 id="calTitle" style="margin:0"></h2>
+        <button class="ghost" onclick="shiftMonth(1)" aria-label="Nächster Monat">›</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend">
+        <span><i style="background:var(--accent)"></i>abstinent</span>
+        <span><i style="background:var(--warm-soft);border:2px solid var(--warm)"></i>konsumiert</span>
+        <span><i style="background:var(--empty)"></i>nicht eingetragen</span>
+      </div>
+      <p class="small">Tippe auf einen Tag, um ihn nachzutragen oder zu ändern. Die Zahl unten im Feld ist die Menge an Konsumtagen, der Punkt markiert ein Ereignis.</p>
+      <button class="ghost" style="width:100%" onclick="show('tlfb')">Mehrere Tage rückblickend ausfüllen (TLFB)</button>
+    </div>
+    <div class="card">
+      <h2>Dieser Monat</h2>
+      <div class="stats" style="margin-top:0">
+        <div class="stat"><b id="m-abst">0</b><span>abstinent</span></div>
+        <div class="stat"><b id="m-lapse">0</b><span>konsumiert</span></div>
+        <div class="stat"><b id="m-crav">–</b><span>Ø Suchtdruck</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TLFB RÜCKBLICK -->
+  <section id="v-tlfb" class="hidden">
+    <div class="card">
+      <h2>Rückblick (Timeline Followback)</h2>
+      <p class="small" style="margin-top:0">Geh die letzten Wochen Tag für Tag durch. Besondere Ereignisse wie Geburtstage, Feiertage oder Urlaube helfen beim Erinnern. Schätzen ist erlaubt: Eine ungefähre Angabe ist besser als keine.</p>
+      <label for="t-range">Zeitraum</label>
+      <select id="t-range" onchange="renderTlfb()">
+        <option value="14">Letzte 14 Tage</option>
+        <option value="30" selected>Letzte 30 Tage</option>
+        <option value="60">Letzte 60 Tage</option>
+        <option value="90">Letzte 90 Tage</option>
+      </select>
+      <label class="check"><input type="checkbox" id="t-missing" checked onchange="renderTlfb()"> Nur Tage ohne Eintrag zeigen</label>
+    </div>
+    <div class="card">
+      <h2>Meine Ereignisse als Erinnerungsanker</h2>
+      <p class="small" style="margin-top:0">Gesetzliche Feiertage sind schon eingetragen. Ergänze, was für dich wichtig war.</p>
+      <div class="btnrow">
+        <input id="a-date" type="date" style="flex:1;min-width:140px">
+        <input id="a-label" placeholder="z. B. Geburtstag Schwester" style="flex:2;min-width:160px">
+        <button class="primary" onclick="addAnchor()">Hinzufügen</button>
+      </div>
+      <ul class="anchors" id="anchorList"></ul>
+    </div>
+    <div class="card">
+      <h2>Tage durchgehen</h2>
+      <p class="small" style="margin-top:0"><b>0</b> = abstinent. Bei Konsum die Menge in <span class="unitName">Standardgetränken</span> eintragen.</p>
+      <div id="tlfbList"></div>
+      <div class="btnrow" style="margin-top:16px">
+        <button class="ghost grow" onclick="tlfbFillZero()">Alle offenen Tage als abstinent</button>
+        <button class="primary grow" onclick="show('cal')">Fertig</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CRAVING -->
+  <section id="v-crav" class="hidden">
+    <div class="card">
+      <h2>Wie stark ist dein Suchtdruck gerade?</h2>
+      <p class="small" style="margin-top:0">Jederzeit und so oft du willst. Ehrliche Werte helfen dir und deiner Therapie am meisten.</p>
+      <label for="cNow">Stärke: <b id="cNowVal">5</b> von 10</label>
+      <input id="cNow" type="range" min="0" max="10" value="5" oninput="document.getElementById('cNowVal').textContent=this.value">
+      <div class="small" style="display:flex;justify-content:space-between"><span>0 kein Druck</span><span>10 kaum auszuhalten</span></div>
+      <label>Was hat ihn ausgelöst? (optional)</label>
+      <div class="chips" id="cTrig"></div>
+      <label for="cNote">Notiz (optional)</label>
+      <input id="cNote" placeholder="z. B. nach dem Telefonat mit …">
+      <div class="btnrow" style="margin-top:16px"><button class="primary grow" onclick="logCraving()">Eintragen</button></div>
+    </div>
+    <div class="card motiv warm hidden" id="cTip">
+      <h2>Das ist gerade viel. Was jetzt helfen kann:</h2>
+      <p id="cTipText"></p>
+      <div class="btnrow" style="margin-top:12px"><button class="ghost grow" onclick="startWave()">15 Minuten Welle abwarten</button></div>
+      <div class="timer" id="cTimer"></div>
+    </div>
+    <div class="card">
+      <h2 id="cDayTitle">Heute</h2>
+      <div id="cDayList"></div>
+    </div>
+    <div class="card">
+      <div class="cal-head">
+        <button class="ghost" onclick="shiftCMonth(-1)" aria-label="Vorheriger Monat">‹</button>
+        <h2 id="cCalTitle" style="margin:0"></h2>
+        <button class="ghost" onclick="shiftCMonth(1)" aria-label="Nächster Monat">›</button>
+      </div>
+      <div class="cal" id="ccal"></div>
+      <div class="scale"></div>
+      <div class="small" style="display:flex;justify-content:space-between"><span>wenig Suchtdruck</span><span>stark</span></div>
+      <p class="small" style="margin-bottom:0">Die Zahl ist der höchste Wert des Tages. Tippe auf einen Tag, um seine Einträge zu sehen.</p>
+    </div>
+    <div class="card">
+      <h2>Verlauf der letzten 30 Tage</h2>
+      <div class="stats" style="margin-top:0">
+        <div class="stat"><b id="c-a7">–</b><span>Ø letzte 7 Tage</span></div>
+        <div class="stat"><b id="c-a30">–</b><span>Ø letzte 30 Tage</span></div>
+        <div class="stat"><b id="c-hi">0</b><span>Tage mit starkem Druck (ab 7)</span></div>
+      </div>
+      <div id="cChart" style="margin-top:14px"></div>
+      <p class="small" id="cTrend" style="margin-bottom:0"></p>
+    </div>
+    <div class="card">
+      <h2>Häufigste Auslöser (30 Tage)</h2>
+      <div id="cTop"></div>
+    </div>
+  </section>
+
+  <!-- BERICHT -->
+  <section id="v-report" class="hidden">
+    <div class="card">
+      <h2>Bericht an deine Therapeutin / deinen Therapeuten</h2>
+      <p class="small" style="margin-top:0">Du entscheidest, ob, wann und was du teilst. Nichts wird automatisch verschickt.</p>
+      <label for="r-to">E-Mail-Adresse</label>
+      <input id="r-to" type="email" placeholder="praxis@beispiel.de" oninput="saveSetting('therapist',this.value)">
+      <label for="r-range">Zeitraum</label>
+      <select id="r-range" onchange="renderReport()">
+        <option value="7">Letzte 7 Tage</option>
+        <option value="30" selected>Letzte 30 Tage</option>
+        <option value="90">Letzte 90 Tage</option>
+        <option value="all">Seit Abstinenzbeginn</option>
+      </select>
+      <label class="check"><input type="checkbox" id="r-crav" checked onchange="renderReport()"> Craving (Suchtdruck), Auslöser und Stimmung mitschicken</label>
+      <label class="check"><input type="checkbox" id="r-notes" onchange="renderReport()"> Meine Notizen mitschicken</label>
+      <pre class="report" id="reportText"></pre>
+      <div class="btnrow">
+        <button class="primary grow" onclick="sendMail()">Per E-Mail senden</button>
+      </div>
+      <div class="btnrow" style="margin-top:10px">
+        <button class="ghost grow" onclick="shareReport()">Teilen (mit Tabelle)</button>
+        <button class="ghost grow" onclick="copyReport()">Text kopieren</button>
+        <button class="ghost grow" onclick="window.print()">Drucken / PDF</button>
+      </div>
+      <p class="small" style="margin-bottom:0">„Per E-Mail senden“ öffnet dein Mailprogramm mit fertigem Text, du musst nur noch auf Senden tippen. „Teilen“ hängt am Handy zusätzlich die Tagestabelle als Datei an (z. B. für Mail, Signal oder Messenger).</p>
+    </div>
+    <div class="card">
+      <h2>Studienkennzahlen (TLFB)</h2>
+      <p class="small" style="margin-top:0">Für den gewählten Zeitraum, berechnet wie in der Suchtforschung üblich. Nicht eingetragene Tage zählen nicht mit.</p>
+      <div class="kpi">
+        <div class="stat"><b id="k-pda">–</b><span>PDA: Anteil abstinenter Tage</span></div>
+        <div class="stat"><b id="k-phdd">–</b><span>PHDD: Anteil Tage mit starkem Konsum</span></div>
+        <div class="stat"><b id="k-ddd">–</b><span>Menge pro Konsumtag</span></div>
+        <div class="stat"><b id="k-cov">–</b><span>Tage dokumentiert</span></div>
+      </div>
+      <div class="btnrow" style="margin-top:14px">
+        <button class="ghost grow" onclick="exportCsv()">TLFB-Daten als CSV herunterladen</button>
+      </div>
+      <p class="small" style="margin-bottom:0">Eine Zeile pro Tag mit Teilnehmer-ID, Status, Menge, Suchtdruck, Stimmung und ob der Tag täglich oder rückblickend eingetragen wurde. Öffnet sich in Excel, SPSS oder R.</p>
+    </div>
+  </section>
+
+  <!-- EINSTELLUNGEN -->
+  <section id="v-settings" class="hidden">
+    <div class="card">
+      <h2>Meine Angaben</h2>
+      <label for="e-name">Vorname oder Kürzel</label>
+      <input id="e-name" oninput="saveSetting('name',this.value)">
+      <label for="e-subst">Substanz / Verhalten</label>
+      <input id="e-subst" oninput="saveSetting('substance',this.value)">
+      <label for="e-start">Abstinenzbeginn</label>
+      <input id="e-start" type="date" onchange="saveSetting('start',this.value)">
+      <label for="e-cost">Gespartes Geld pro abstinentem Tag in € (optional)</label>
+      <input id="e-cost" type="number" min="0" step="0.5" placeholder="z. B. 8" oninput="saveSetting('cost',this.value)">
+      <label for="e-ther">E-Mail Therapeutin / Therapeut</label>
+      <input id="e-ther" type="email" placeholder="praxis@beispiel.de" oninput="saveSetting('therapist',this.value)">
+    </div>
+    <div class="card">
+      <h2>Studie / Nachsorge</h2>
+      <p class="small" style="margin-top:0">Wenn du an einer Studie teilnimmst oder in der Nachsorge begleitet wirst, trägst du hier deine Kennung ein. Sie steht dann im Bericht statt deines Namens.</p>
+      <label for="e-pid">Teilnehmer-ID (optional)</label>
+      <input id="e-pid" placeholder="z. B. ST-0421" oninput="saveSetting('pid',this.value)">
+      <label for="e-clinic">Klinik / Einrichtung (optional)</label>
+      <input id="e-clinic" oninput="saveSetting('clinic',this.value)">
+      <label for="e-unit">Einheit für die Menge</label>
+      <input id="e-unit" placeholder="Standardgetränke" oninput="saveSetting('unit',this.value)">
+      <label for="e-heavy">Starker Konsum ab (Menge pro Tag)</label>
+      <input id="e-heavy" type="number" min="1" step="1" placeholder="5" oninput="saveSetting('heavy',this.value)">
+      <p class="small" style="margin-bottom:0">Üblich bei Alkohol: ab 5 Standardgetränken (Männer) bzw. 4 (Frauen) pro Tag. Ein Standardgetränk enthält etwa 10–12 g reinen Alkohol.</p>
+    </div>
+    <div class="card">
+      <h2>Daten</h2>
+      <p class="small" style="margin-top:0">Deine Einträge liegen nur auf diesem Gerät, in diesem Browser. Wenn du den Browserverlauf komplett löschst oder das Handy wechselst, sind sie weg. Sichere sie deshalb ab und zu als Datei. Mit der Datei kannst du sie auch auf ein anderes Gerät mitnehmen.</p>
+      <div class="btnrow">
+        <button class="ghost grow" onclick="exportData()">Sicherung speichern</button>
+        <label class="btn ghost grow" style="margin:0;border:1px solid var(--line);color:var(--ink);font-size:16px">Sicherung laden<input type="file" accept="application/json,.json" onchange="importData(this)" style="display:none"></label>
+      </div>
+      <div class="btnrow" style="margin-top:10px">
+        <button class="ghost grow" onclick="loadDemo()">Beispieldaten laden</button>
+      </div>
+      <div class="btnrow" style="margin-top:10px">
+        <button class="danger grow" onclick="wipe()">Alles löschen</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Als App installieren</h2>
+      <p class="small" style="margin-top:0"><b>Android / Chrome / Edge:</b> Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.<br><b>iPhone / iPad:</b> In Safari auf Teilen ⎋ → „Zum Home-Bildschirm“.<br>Danach öffnet sich der Kalender wie eine App und funktioniert auch ohne Internet.</p>
+      <button class="primary hidden" id="installBtn" style="width:100%" onclick="installApp()">Jetzt installieren</button>
+    </div>
+    <div class="card">
+      <h2>Datenschutz</h2>
+      <p class="small" style="margin:0">Die App hat kein Konto und keinen Server. Alles, was du einträgst, bleibt auf deinem Gerät. Daten verlassen das Gerät nur, wenn du selbst einen Bericht sendest, teilst oder eine Sicherung speicherst. Beachte: Normale E-Mails sind meist nicht Ende-zu-Ende verschlüsselt. Sprich mit deiner Praxis ab, auf welchem Weg du Berichte schicken sollst.</p>
+    </div>
+    <p class="note">Abstinenzkalender · Version 1.0</p>
+  </section>
+</div>
+
+<nav id="nav" class="hidden"><div class="inner">
+  <button data-v="today" class="on" onclick="show('today')"><span class="ic">☀︎</span>Heute</button>
+  <button data-v="cal" onclick="show('cal')"><span class="ic">▦</span>Abstinenz</button>
+  <button data-v="crav" onclick="show('crav')"><span class="ic">〰︎</span>Craving</button>
+  <button data-v="report" onclick="show('report')"><span class="ic">✉︎</span>Bericht</button>
+  <button data-v="settings" onclick="show('settings')"><span class="ic">⚙︎</span>Profil</button>
+</div></nav>
+
+<!-- Eintrag-Dialog -->
+<div class="modal-bg hidden" id="modal" onclick="if(event.target===this)closeEntry()">
+  <div class="modal">
+    <h2 id="mTitle">Eintrag</h2>
+    <div class="btnrow">
+      <button class="primary grow" id="mAbst" onclick="setStatus('abst')">abstinent</button>
+      <button class="warm grow" id="mLapse" onclick="setStatus('lapse')">konsumiert</button>
+    </div>
+    <p class="small hidden" id="mLapseHint" style="margin-bottom:0">Danke, dass du ehrlich einträgst. Das ist ein wichtiger Teil der Behandlung. Ein Tag mit Konsum löscht nicht, was du bisher geschafft hast.</p>
+    <div id="mQtyBox" class="hidden">
+      <label for="mQty">Wie viel ungefähr? (in <span class="unitName">Standardgetränken</span>)</label>
+      <div class="qty">
+        <button type="button" onclick="stepQty(-1)" aria-label="weniger">−</button>
+        <input id="mQty" type="number" min="0" step="0.5" value="1" inputmode="decimal">
+        <button type="button" onclick="stepQty(1)" aria-label="mehr">+</button>
+      </div>
+      <p class="small" style="margin:6px 0 0">1 Standardgetränk ≈ 0,33 l Bier, 0,125 l Wein oder 4 cl Schnaps.</p>
+    </div>
+    <label for="mCrav">Suchtdruck heute: <b id="mCravVal">0</b> von 10</label>
+    <input id="mCrav" type="range" min="0" max="10" value="0" oninput="document.getElementById('mCravVal').textContent=this.value">
+    <label>Stimmung</label>
+    <div class="moods" id="mMoods"></div>
+    <label for="mNote">Notiz (nur für dich, außer du teilst sie)</label>
+    <textarea id="mNote" placeholder="Was hat geholfen? Was war schwierig?"></textarea>
+    <div class="btnrow" style="margin-top:16px">
+      <button class="ghost" onclick="clearEntry()">Eintrag entfernen</button>
+      <button class="primary grow" onclick="saveEntry()">Speichern</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='abstinenzkalender.v1';
+const MOODS=['😞','🙁','😐','🙂','😄'];
+const MILES=[1,3,7,14,30,60,90,180,270,365,500,730,1000];
+let S={settings:{},entries:{},cravings:[]};
+let viewMonth=new Date(); viewMonth.setDate(1);
+let editKey=null, editStatus=null, editMood=null;
+
+function load(){try{const r=localStorage.getItem(KEY); if(r) S=JSON.parse(r);}catch(e){} S.settings=S.settings||{}; S.entries=S.entries||{}; S.cravings=S.cravings||[];}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function saveSetting(k,v){S.settings[k]=v;save();renderAll();}
+
+const pad=n=>String(n).padStart(2,'0');
+const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayKey=()=>keyOf(new Date());
+const parse=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+const fmt=k=>parse(k).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+const fmtLong=k=>parse(k).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+
+const unit=()=>(S.settings.unit||'').trim()||'Standardgetränke';
+const heavy=()=>parseFloat(S.settings.heavy)||5;
+const num=v=>String(Math.round(v*10)/10).replace('.',',');
+
+/* ---------- Erinnerungsanker: Feiertage + eigene Ereignisse ---------- */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da);}
+function holidays(y){
+  const o=easter(y), H={};
+  [['01-01','Neujahr'],['05-01','Tag der Arbeit'],['10-03','Tag der Deutschen Einheit'],['12-24','Heiligabend'],['12-25','1. Weihnachtstag'],['12-26','2. Weihnachtstag'],['12-31','Silvester']].forEach(([md,n])=>H[y+'-'+md]=n);
+  [[-2,'Karfreitag'],[0,'Ostersonntag'],[1,'Ostermontag'],[39,'Christi Himmelfahrt'],[50,'Pfingstmontag']].forEach(([d,n])=>H[keyOf(addDays(o,d))]=n);
+  return H;
+}
+function anchorsMap(){
+  const y=new Date().getFullYear(), A={...holidays(y-1),...holidays(y)};
+  (S.settings.anchors||[]).forEach(a=>{A[a.d]=A[a.d]?A[a.d]+' · '+a.l:a.l;});
+  return A;
+}
+
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200);}
+
+/* ---------- Kennzahlen ---------- */
+function stats(){
+  const E=S.entries, t=todayKey();
+  // aktuelle Serie: aufeinanderfolgende abstinente Tage bis heute (oder gestern, wenn heute noch offen)
+  let d=new Date(); if(!E[t]) d=addDays(d,-1);
+  let streak=0; while(E[keyOf(d)]&&E[keyOf(d)].s==='abst'){streak++; d=addDays(d,-1);}
+  const keys=Object.keys(E).sort();
+  let total=0,lapses=0,best=0,run=0,prev=null,lastLapse=null;
+  keys.forEach(k=>{
+    if(E[k].s==='abst'){total++; run=(prev&&daysBetween(prev,k)===1&&E[prev].s==='abst')?run+1:1; best=Math.max(best,run);}
+    else {lapses++; run=0; lastLapse=k;}
+    prev=k;
+  });
+  const rec=total+lapses;
+  return {streak,total,lapses,best,rate:rec?Math.round(total/rec*100):null,lastLapse,todaySet:E[t]?E[t].s:null};
+}
+
+/* ---------- Motivation ---------- */
+const QUOTES=[
+  'Jeder abstinente Tag ist ein Tag, an dem du dich für dich entschieden hast.',
+  'Du musst nicht für immer stark sein. Nur für heute.',
+  'Suchtdruck ist wie eine Welle: Er steigt, erreicht einen Höhepunkt und ebbt wieder ab.',
+  'Fortschritt ist nicht gerade. Er zählt trotzdem.',
+  'Denk an einen Grund, warum du angefangen hast. Er gilt heute noch.',
+  'Hol dir Unterstützung, bevor es eng wird. Das ist Stärke, keine Schwäche.',
+  'Kleine Schritte sind auch Schritte.',
+  'Du hast schon schwierige Tage geschafft. Das zeigt dein Kalender.'
+];
+function motivation(st){
+  const card=document.getElementById('motivCard'); card.classList.remove('warm');
+  if(st.todaySet==='lapse'||(st.lastLapse&&daysBetween(st.lastLapse,todayKey())<=2&&st.streak<2)){
+    card.classList.add('warm');
+    return `Ein Tag mit Konsum gehört bei vielen Menschen zum Weg dazu. Deine ${st.total} abstinenten Tage bleiben bestehen. Was kann dir morgen helfen? Vielleicht lohnt sich ein kurzes Gespräch mit deinem Behandlungsteam.`;
+  }
+  const hit=MILES.filter(m=>m===st.streak)[0];
+  if(hit&&st.todaySet==='abst') return `Glückwunsch: ${hit} ${hit===1?'Tag':'Tage'} am Stück! Nimm dir einen Moment, um das wahrzunehmen.`;
+  const cost=parseFloat(S.settings.cost);
+  const doy=Math.floor((new Date()-new Date(new Date().getFullYear(),0,0))/864e5);
+  let q=QUOTES[doy%QUOTES.length];
+  if(cost>0&&st.total>0) q+=` Übrigens: Du hast bisher etwa ${(cost*st.total).toLocaleString('de-DE',{maximumFractionDigits:0})} € gespart.`;
+  return q;
+}
+
+/* ---------- Rendern ---------- */
+function renderToday(){
+  const st=stats();
+  document.getElementById('streak').textContent=st.streak;
+  document.getElementById('streakLbl').textContent=(st.streak===1?'Tag':'Tage')+' abstinent in Folge';
+  document.getElementById('st-total').textContent=st.total;
+  document.getElementById('st-rate').textContent=st.rate===null?'–':st.rate+' %';
+  document.getElementById('st-best').textContent=st.best;
+  document.getElementById('motivText').textContent=motivation(st);
+  const ts=document.getElementById('todayState');
+  document.getElementById('btnAbst').classList.toggle('sel',st.todaySet==='abst');
+  document.getElementById('btnLapse').classList.toggle('sel',st.todaySet==='lapse');
+  ts.textContent=st.todaySet?'Für heute eingetragen. Du kannst den Eintrag jederzeit ändern.':'Ein Klick reicht. Suchtdruck, Stimmung und Notiz sind freiwillig.';
+  const next=MILES.find(m=>m>st.streak)||st.streak+100;
+  const prevM=[...MILES].reverse().find(m=>m<=st.streak)||0;
+  document.getElementById('nextMile').textContent=`Noch ${next-st.streak} ${next-st.streak===1?'Tag':'Tage'} bis ${next} Tage am Stück`;
+  document.getElementById('mileBar').style.width=Math.round((st.streak-prevM)/(next-prevM)*100)+'%';
+  document.getElementById('miles').innerHTML=MILES.slice(0,10).map(m=>`<span class="mile ${st.best>=m?'got':''}">${st.best>=m?'✓ ':''}${m} ${m===1?'Tag':'Tage'}</span>`).join('');
+  const sub=S.settings.substance; document.getElementById('badge').textContent=sub?('ohne '+sub):'';
+}
+
+function renderCal(){
+  const y=viewMonth.getFullYear(), m=viewMonth.getMonth();
+  document.getElementById('calTitle').textContent=viewMonth.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+  const first=new Date(y,m,1), offset=(first.getDay()+6)%7, days=new Date(y,m+1,0).getDate();
+  const t=todayKey(), start=S.settings.start, A=anchorsMap();
+  let h=['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<div class="wd">${w}</div>`).join('');
+  for(let i=0;i<offset;i++) h+='<div class="day out"></div>';
+  let a=0,l=0,cs=[];
+  for(let d=1;d<=days;d++){
+    const k=y+'-'+pad(m+1)+'-'+pad(d), e=S.entries[k];
+    let c='day'; if(e) c+=e.s==='abst'?' abst':' lapse';
+    if(k===t) c+=' today'; if(k>t) c+=' future'; if(start&&k<start&&!e) c+=' before';
+    if(e){ e.s==='abst'?a++:l++;} if(k<=t){const dv=dayCrav(k); if(dv!=null) cs.push(dv);}
+    const dot=A[k]?'<span class="dot"></span>':'', q=(e&&e.s==='lapse'&&e.q)?`<span class="q">${num(e.q)}</span>`:'';
+    h+=`<button class="${c}" ${k>t?'disabled':''} onclick="openEntry('${k}')" title="${A[k]||''}" aria-label="${fmt(k)}${A[k]?', '+A[k]:''}">${d}${dot}${q}</button>`;
+  }
+  document.getElementById('cal').innerHTML=h;
+  document.getElementById('m-abst').textContent=a;
+  document.getElementById('m-lapse').textContent=l;
+  document.getElementById('m-crav').textContent=cs.length?(cs.reduce((x,y)=>x+y,0)/cs.length).toFixed(1).replace('.',','):'–';
+}
+function shiftMonth(n){viewMonth.setMonth(viewMonth.getMonth()+n);renderCal();}
+
+function reportFrom(){
+  const r=document.getElementById('r-range').value, t=todayKey();
+  return r==='all'?(S.settings.start||Object.keys(S.entries).sort()[0]||t):keyOf(addDays(new Date(),-(+r-1)));
+}
+function kpis(from,to){
+  let a=0,l=0,open=0,hv=0,qs=0,qn=0,cs=[],days=0;
+  for(let d=parse(from);keyOf(d)<=to;d=addDays(d,1)){
+    days++; const e=S.entries[keyOf(d)], dv=dayCrav(keyOf(d)); if(dv!=null) cs.push(dv);
+    if(!e){open++;continue;}
+    if(e.s==='abst'){a++;continue;}
+    l++; if(e.q!=null&&e.q!==''){qs+=+e.q;qn++; if(+e.q>=heavy()) hv++;}
+  }
+  const rec=a+l;
+  return {a,l,open,days,hv,rec,
+    pda:rec?a/rec*100:null, phdd:rec?hv/rec*100:null, ddd:qn?qs/qn:null,
+    crav:cs.length?cs.reduce((x,y)=>x+y,0)/cs.length:null};
+}
+function reportText(compact){
+  const t=todayKey(), from=reportFrom();
+  const wantC=document.getElementById('r-crav').checked, wantN=document.getElementById('r-notes').checked;
+  const st=stats(), s=S.settings, K=kpis(from,t), u=unit();
+  let lines=[];
+  for(let d=parse(from);keyOf(d)<=t;d=addDays(d,1)){
+    const k=keyOf(d), e=S.entries[k], dv=dayCrav(k);
+    if(!e&&!(wantC&&dv!=null)) continue;
+    if(compact&&!(e&&e.s==='lapse')&&!(wantC&&dv!=null&&dv>=7)) continue;
+    let line=`${fmt(k)}  ${!e?'–         ':e.s==='abst'?'abstinent ':'konsumiert'}`;
+    if(e&&e.s==='lapse'&&e.q!=null&&e.q!=='') line+=`  ${num(+e.q)} ${u}`;
+    if(wantC){ if(dv!=null) line+=`  Suchtdruck ${dv}/10`; if(e&&e.m!=null) line+=`  Stimmung ${e.m+1}/5`;
+      const tr=[...new Set(cravOf(k).map(c=>c.tr).filter(Boolean))]; if(tr.length) line+=`  Auslöser: ${tr.join(', ')}`; }
+    if(!e){lines.push(line);continue;}
+    if(e.src==='r') line+='  (rückblickend)';
+    if(wantN&&e.n) line+=`\n             Notiz: ${e.n}`;
+    lines.push(line);
+  }
+  const who=s.pid?`Teilnehmer-ID: ${s.pid}`:(s.name?`Von: ${s.name}`:'');
+  let out=`Abstinenzbericht ${fmt(from)} bis ${fmt(t)}\n`;
+  if(who) out+=who+'\n'; if(s.clinic) out+=`Einrichtung: ${s.clinic}\n`;
+  if(s.substance) out+=`Abstinenz von: ${s.substance}\n`;
+  if(s.start) out+=`Abstinenzbeginn: ${fmt(s.start)}\n`;
+  out+=`\nZUSAMMENFASSUNG\nAbstinente Tage: ${K.a}\nTage mit Konsum: ${K.l}\nNicht eingetragen: ${K.open}\nAktuelle Serie: ${st.streak} Tage\nLängste Serie: ${st.best} Tage\n`;
+  if(K.pda!=null) out+=`Anteil abstinenter Tage (PDA): ${num(K.pda)} %\n`;
+  if(K.phdd!=null) out+=`Anteil Tage mit starkem Konsum, ab ${num(heavy())} (PHDD): ${num(K.phdd)} %\n`;
+  if(K.ddd!=null) out+=`Durchschnittliche Menge pro Konsumtag: ${num(K.ddd)} ${u}\n`;
+  if(wantC){ const C=cravSummary(from,t);
+    out+=`\nCRAVING (SUCHTDRUCK)\n`;
+    if(K.crav!=null) out+=`Durchschnitt (Tageshöchstwerte): ${num(K.crav)} von 10\n`;
+    if(C.peak!=null) out+=`Höchster Wert: ${C.peak} von 10\nTage mit starkem Suchtdruck (ab 7): ${C.hi}\n`;
+    out+=`Einzelne Craving-Einträge: ${C.n}\n`;
+    if(C.top.length) out+=`Häufigste Auslöser: ${C.top.map(([k,v])=>k+' ('+v+'×)').join(', ')}\n`; }
+  out+=`\n${compact?'TAGE MIT KONSUM ODER STARKEM SUCHTDRUCK':'TAGE'}\n${lines.join('\n')||'(keine)'}\n`;
+  if(compact) out+=`\nDie vollständige Tagesliste kann ich bei Bedarf als Tabelle nachreichen.\n`;
+  out+=`\nErstellt mit dem Abstinenzkalender. Selbstauskunft, freiwillig geteilt.`;
+  return out;
+}
+function renderReport(){
+  document.getElementById('reportText').textContent=reportText();
+  const K=kpis(reportFrom(),todayKey());
+  document.getElementById('k-pda').textContent=K.pda==null?'–':num(K.pda)+' %';
+  document.getElementById('k-phdd').textContent=K.phdd==null?'–':num(K.phdd)+' %';
+  document.getElementById('k-ddd').textContent=K.ddd==null?'–':num(K.ddd);
+  document.getElementById('k-cov').textContent=`${K.rec} / ${K.days}`;
+}
+function buildCsv(){
+  const t=todayKey(), from=reportFrom(), s=S.settings, h=heavy();
+  const rows=[['teilnehmer_id','datum','tag_nr','status','menge','einheit','starker_konsum','suchtdruck_max_0_10','craving_eintraege','ausloeser','stimmung_1_5','erfassung']];
+  let i=0;
+  for(let d=parse(from);keyOf(d)<=t;d=addDays(d,1)){
+    i++; const k=keyOf(d), e=S.entries[k];
+    const dv=dayCrav(k), cl=cravOf(k), tr=[...new Set(cl.map(c=>c.tr).filter(Boolean))].join(', ');
+    if(!e){rows.push([s.pid||'',k,i,'fehlt','','','',dv==null?'':dv,cl.length||'',tr,'','']);continue;}
+    const q=e.s==='abst'?0:(e.q!=null&&e.q!==''?+e.q:'');
+    rows.push([s.pid||'',k,i,e.s==='abst'?'abstinent':'konsum',q===''?'':String(q).replace('.',','),unit(),
+      q===''?'':(q>=h?1:0),dv==null?'':dv,cl.length||'',tr,e.m!=null?e.m+1:'',
+      e.src==='r'?'rueckblick':(e.src==='n'?'nachgetragen':'taeglich')]);
+  }
+  const csv='﻿'+rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\r\n');
+  return {csv,name:`tlfb_${s.pid||'export'}_${from}_bis_${t}.csv`};
+}
+function exportCsv(){
+  const {csv,name}=buildCsv();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=name;a.click();toast('CSV erstellt');
+}
+function sendMail(){
+  const to=(S.settings.therapist||'').trim();
+  const subj='Abstinenzbericht'+(S.settings.pid?' '+S.settings.pid:'');
+  let body=reportText(), short=false;
+  if(encodeURIComponent(body).length>1800){body=reportText(true);short=true;}
+  location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+  if(short) setTimeout(()=>toast('Kurzfassung geöffnet. Die ganze Liste geht über „Teilen“.'),400);
+}
+function copyReport(){
+  const t=reportText();
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Bericht kopiert'),()=>{
+    const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Bericht kopiert');}catch(e){}ta.remove();});
+}
+
+function renderSettings(){
+  const s=S.settings;
+  [['e-name','name'],['e-subst','substance'],['e-start','start'],['e-cost','cost'],['e-pid','pid'],['e-clinic','clinic'],['r-to','therapist'],['e-unit','unit'],['e-heavy','heavy'],['e-ther','therapist']].forEach(([id,k])=>{
+    const el=document.getElementById(id); if(document.activeElement!==el) el.value=s[k]||'';
+  });
+  document.querySelectorAll('.unitName').forEach(x=>x.textContent=unit());
+}
+function renderAll(){renderToday();renderCal();renderReport();renderSettings();if(!document.getElementById('v-crav').classList.contains('hidden')){renderCravPicker();renderCrav();}if(!document.getElementById('v-tlfb').classList.contains('hidden'))renderTlfb();}
+
+function show(v){
+  ['setup','today','cal','tlfb','crav','report','settings'].forEach(x=>document.getElementById('v-'+x).classList.toggle('hidden',x!==v));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='tlfb'?'cal':v)));
+  document.getElementById('nav').classList.toggle('hidden',v==='setup');
+  if(v!=='setup') renderAll();
+  window.scrollTo(0,0);
+}
+
+/* ---------- Eintrag ---------- */
+function openEntry(k,preset){
+  if(k>todayKey()) return;
+  editKey=k; const e=S.entries[k]||{};
+  editStatus=preset||e.s||null; editMood=e.m!=null?e.m:null;
+  document.getElementById('mTitle').textContent=k===todayKey()?'Heute, '+fmtLong(k):fmtLong(k);
+  document.getElementById('mCrav').value=e.c||0; document.getElementById('mCravVal').textContent=e.c||0;
+  document.getElementById('mNote').value=e.n||'';
+  document.getElementById('mQty').value=(e.q!=null&&e.q!==''&&e.q>0)?e.q:1;
+  const A=anchorsMap(); if(A[k]) document.getElementById('mTitle').textContent+=' · '+A[k];
+  document.getElementById('mMoods').innerHTML=MOODS.map((m,i)=>`<button type="button" onclick="pickMood(${i})" aria-label="Stimmung ${i+1} von 5">${m}</button>`).join('');
+  paintModal(); document.getElementById('modal').classList.remove('hidden');
+}
+function setStatus(s){editStatus=s;paintModal();}
+function pickMood(i){editMood=editMood===i?null:i;paintModal();}
+function paintModal(){
+  document.getElementById('mAbst').classList.toggle('sel',editStatus==='abst');
+  document.getElementById('mLapse').classList.toggle('sel',editStatus==='lapse');
+  document.getElementById('mLapseHint').classList.toggle('hidden',editStatus!=='lapse');
+  document.getElementById('mQtyBox').classList.toggle('hidden',editStatus!=='lapse');
+  document.querySelectorAll('#mMoods button').forEach((b,i)=>b.classList.toggle('sel',i===editMood));
+}
+function closeEntry(){document.getElementById('modal').classList.add('hidden');}
+function saveEntry(){
+  if(!editStatus){toast('Bitte abstinent oder konsumiert wählen');return;}
+  const before=stats().streak;
+  const old=S.entries[editKey];
+  const qv=parseFloat(String(document.getElementById('mQty').value).replace(',','.'));
+  S.entries[editKey]={s:editStatus,c:+document.getElementById('mCrav').value,m:editMood,n:document.getElementById('mNote').value.trim(),
+    q:editStatus==='lapse'?(isNaN(qv)?null:qv):0, src:old&&old.src?old.src:(editKey===todayKey()?'t':'n')};
+  save(); closeEntry(); renderAll();
+  const after=stats().streak;
+  if(editStatus==='abst'&&MILES.includes(after)&&after>before) toast(`🎉 ${after} ${after===1?'Tag':'Tage'} am Stück!`);
+  else toast(editStatus==='abst'?'Gespeichert. Gut gemacht.':'Gespeichert. Morgen ist ein neuer Tag.');
+}
+function clearEntry(){delete S.entries[editKey];save();closeEntry();renderAll();toast('Eintrag entfernt');}
+function stepQty(n){const el=document.getElementById('mQty');el.value=Math.max(0,(parseFloat(String(el.value).replace(',','.'))||0)+n);}
+
+/* ---------- TLFB-Rückblick ---------- */
+function renderTlfb(){
+  const n=+document.getElementById('t-range').value, onlyMiss=document.getElementById('t-missing').checked;
+  const A=anchorsMap(), t=new Date(); let h='', week=null, shown=0;
+  for(let i=1;i<=n;i++){
+    const d=addDays(t,-i), k=keyOf(d), e=S.entries[k];
+    if(onlyMiss&&e) continue;
+    const mon=addDays(d,-((d.getDay()+6)%7)), wk=keyOf(mon);
+    if(wk!==week){ if(week) h+='</div>'; week=wk; h+=`<div class="week"><h3>Woche ab ${fmt(wk)}</h3>`; }
+    const v=(e&&e.s==='lapse'&&e.q!=null&&e.q!=='')?String(e.q).replace('.',','):'';
+    h+=`<div class="trow ${e?'':'miss'}"><div class="d">${d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}${A[k]?`<span class="anc">${A[k]}</span>`:''}</div>
+      <div class="ctl"><button class="${e&&e.s==='abst'?'primary':''}" onclick="setTlfb('${k}',0)" aria-label="${fmt(k)} abstinent">0</button>
+      <input inputmode="decimal" aria-label="Menge am ${fmt(k)}" value="${v}" placeholder="Menge" onchange="setTlfb('${k}',this.value)"></div></div>`;
+    shown++;
+  }
+  if(week) h+='</div>';
+  document.getElementById('tlfbList').innerHTML=shown?h:'<p class="small">Alle Tage in diesem Zeitraum sind eingetragen. 👍</p>';
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const list=(S.settings.anchors||[]).map((a,i)=>({...a,i})).sort((a,b)=>a.d<b.d?1:-1);
+  document.getElementById('anchorList').innerHTML=list.map(a=>`<li><span>${fmt(a.d)} · ${esc(a.l)}</span><button class="ghost" onclick="removeAnchor(${a.i})">entfernen</button></li>`).join('');
+}
+function setTlfb(k,val){
+  const s=String(val).trim().replace(',','.');
+  if(s===''){const o=S.entries[k]; if(o&&o.s==='lapse') delete S.entries[k];}
+  else{
+    const q=parseFloat(s); if(isNaN(q)||q<0){toast('Bitte eine Zahl eingeben');return;}
+    const old=S.entries[k]||{};
+    S.entries[k]={...old,s:q===0?'abst':'lapse',q:q,src:old.src||'r'};
+  }
+  save(); renderTlfb(); renderToday(); renderCal(); renderReport();
+}
+function tlfbFillZero(){
+  const n=+document.getElementById('t-range').value, t=new Date(); let c=0;
+  for(let i=1;i<=n;i++){const k=keyOf(addDays(t,-i)); if(!S.entries[k]){S.entries[k]={s:'abst',q:0,src:'r'};c++;}}
+  save(); renderAll(); toast(c+' Tage als abstinent eingetragen');
+}
+function addAnchor(){
+  const d=document.getElementById('a-date').value, l=document.getElementById('a-label').value.trim();
+  if(!d||!l){toast('Bitte Datum und Bezeichnung eingeben');return;}
+  S.settings.anchors=(S.settings.anchors||[]).concat([{d,l}]);
+  document.getElementById('a-label').value=''; save(); renderTlfb(); renderCal();
+}
+function removeAnchor(i){S.settings.anchors.splice(i,1);save();renderTlfb();renderCal();}
+
+
+/* ---------- Craving ---------- */
+const TRIGGERS=['Stress','Streit','Langeweile','Einsamkeit','Feier / Gesellschaft','Müdigkeit','Gewohnheit / Uhrzeit','Anblick / Werbung','Gute Laune','Sonstiges'];
+const TIPS=[
+  'Welle abwarten: Suchtdruck steigt, erreicht einen Höhepunkt und lässt meist nach 15 bis 30 Minuten nach. Beobachte ihn, ohne ihm zu folgen.',
+  'Ruf jemanden an, dem du vertraust, oder schreib eine Nachricht. Du musst das nicht allein aushalten.',
+  'Verlass die Situation, wenn es geht. Ein kurzer Spaziergang verändert oft schon viel.',
+  'Trink ein großes Glas Wasser oder iss etwas. Hunger und Durst verstärken Suchtdruck.',
+  'Denk es zu Ende: Wie fühlst du dich morgen früh, wenn du jetzt konsumierst, und wie, wenn nicht?',
+  'Lenk dich 15 Minuten bewusst ab: Musik, Duschen, Aufräumen, ein Spiel. Danach neu entscheiden.'
+];
+let cTrig=null, cViewMonth=new Date(), cSelDay=null, cTimer=null; cViewMonth.setDate(1);
+const cravOf=k=>(S.cravings||[]).filter(c=>keyOf(new Date(c.t))===k);
+function dayCrav(k){
+  const e=S.entries[k], logs=cravOf(k); let v=null;
+  if(e&&e.c!=null) v=e.c;
+  logs.forEach(c=>{v=v==null?c.v:Math.max(v,c.v);});
+  return v;
+}
+function cravColor(v){
+  if(v==null) return '';
+  const a=(0.12+0.88*v/10).toFixed(2);
+  return `background:rgba(205,92,60,${a});color:${v>=6?'#fff':'var(--ink)'}`;
+}
+function renderCravPicker(){
+  document.getElementById('cTrig').innerHTML=TRIGGERS.map((t,i)=>`<button type="button" class="chip ${cTrig===t?'sel':''}" onclick="pickTrig(${i})">${t}</button>`).join('');
+}
+function pickTrig(i){cTrig=cTrig===TRIGGERS[i]?null:TRIGGERS[i];renderCravPicker();}
+function logCraving(){
+  const v=+document.getElementById('cNow').value, n=document.getElementById('cNote').value.trim();
+  S.cravings=(S.cravings||[]).concat([{t:new Date().toISOString(),v,tr:cTrig,n}]);
+  save(); cTrig=null; document.getElementById('cNote').value=''; cSelDay=todayKey();
+  renderCravPicker(); renderCrav();
+  const tip=document.getElementById('cTip');
+  if(v>=6){
+    document.getElementById('cTipText').textContent=TIPS[(S.cravings.length)%TIPS.length];
+    tip.classList.remove('hidden'); tip.scrollIntoView({behavior:'smooth',block:'center'});
+  } else { tip.classList.add('hidden'); toast(v<=2?'Eingetragen. Schön, dass es gerade ruhig ist.':'Eingetragen. Gut, dass du hinschaust.'); }
+}
+function delCraving(t){S.cravings=(S.cravings||[]).filter(c=>c.t!==t);save();renderCrav();}
+function startWave(){
+  const el=document.getElementById('cTimer'); let s=15*60; clearInterval(cTimer);
+  const tick=()=>{el.textContent=`${Math.floor(s/60)}:${pad(s%60)} – die Welle geht vorbei.`; if(s--<=0){clearInterval(cTimer);el.textContent='Geschafft. Wie stark ist der Druck jetzt? Trag es gern noch einmal ein.';}};
+  tick(); cTimer=setInterval(tick,1000);
+}
+function shiftCMonth(n){cViewMonth.setMonth(cViewMonth.getMonth()+n);renderCrav();}
+function selCDay(k){cSelDay=k;renderCrav();}
+function renderCrav(){
+  const t=todayKey(); cSelDay=cSelDay||t;
+  // Tagesliste
+  const logs=cravOf(cSelDay).sort((a,b)=>a.t<b.t?1:-1), e=S.entries[cSelDay];
+  document.getElementById('cDayTitle').textContent=cSelDay===t?'Heute':fmtLong(cSelDay);
+  let h=logs.map(c=>`<div class="trow"><div class="d"><b>${c.v}/10</b> · ${new Date(c.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}${c.tr?' · '+c.tr:''}${c.n?`<span class="small" style="display:block">${c.n.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>`:''}</div><button class="ghost" style="padding:6px 10px;font-size:13px" onclick="delCraving('${c.t}')" aria-label="Eintrag löschen">✕</button></div>`).join('');
+  if(e&&e.c!=null) h+=`<div class="trow"><div class="d small">Tageswert aus dem Tageseintrag: ${e.c}/10</div></div>`;
+  document.getElementById('cDayList').innerHTML=h||'<p class="small" style="margin:0">Noch nichts eingetragen.</p>';
+  // Heatmap
+  const y=cViewMonth.getFullYear(), m=cViewMonth.getMonth();
+  document.getElementById('cCalTitle').textContent=cViewMonth.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+  const off=(new Date(y,m,1).getDay()+6)%7, days=new Date(y,m+1,0).getDate();
+  let c=['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<div class="wd">${w}</div>`).join('');
+  for(let i=0;i<off;i++) c+='<div class="day out"></div>';
+  for(let d=1;d<=days;d++){
+    const k=y+'-'+pad(m+1)+'-'+pad(d), v=k>t?null:dayCrav(k);
+    let cl='day'; if(k===t) cl+=' today'; if(k>t) cl+=' future'; if(k===cSelDay) cl+=' pick';
+    c+=`<button class="${cl}" style="${cravColor(v)}" ${k>t?'disabled':''} onclick="selCDay('${k}')" aria-label="${fmt(k)}${v!=null?', Suchtdruck '+v:''}">${d}${v!=null?`<span class="q">${v}</span>`:''}</button>`;
+  }
+  document.getElementById('ccal').innerHTML=c;
+  // Kennzahlen + Verlauf
+  const vals=[]; for(let i=29;i>=0;i--){const k=keyOf(addDays(new Date(),-i));vals.push({k,v:dayCrav(k)});}
+  const avg=a=>{const x=a.filter(v=>v!=null);return x.length?x.reduce((p,q)=>p+q,0)/x.length:null;};
+  const a7=avg(vals.slice(-7).map(x=>x.v)), a30=avg(vals.map(x=>x.v)), hi=vals.filter(x=>x.v!=null&&x.v>=7).length;
+  const prev7=avg(vals.slice(-14,-7).map(x=>x.v));
+  document.getElementById('c-a7').textContent=a7==null?'–':num(a7);
+  document.getElementById('c-a30').textContent=a30==null?'–':num(a30);
+  document.getElementById('c-hi').textContent=hi;
+  document.getElementById('cTrend').textContent=(a7!=null&&prev7!=null)?(a7<prev7-0.3?'Dein Suchtdruck war diese Woche niedriger als in der Woche davor.':a7>prev7+0.3?'Dein Suchtdruck war diese Woche höher als in der Woche davor. Vielleicht lohnt es sich, das in der Therapie anzusprechen.':'Dein Suchtdruck ist ähnlich wie in der Vorwoche.'):'';
+  const W=300,H=90,bw=W/30;
+  document.getElementById('cChart').innerHTML=`<svg viewBox="0 0 ${W} ${H+14}" width="100%" role="img" aria-label="Suchtdruck der letzten 30 Tage">
+    <line x1="0" x2="${W}" y1="${H-H*7/10}" y2="${H-H*7/10}" stroke="var(--line)" stroke-dasharray="3 3"/>
+    ${vals.map((x,i)=>x.v==null?`<rect x="${i*bw+1}" y="${H-2}" width="${bw-2}" height="2" fill="var(--line)"/>`:`<rect x="${i*bw+1}" y="${H-Math.max(2,H*x.v/10)}" width="${bw-2}" height="${Math.max(2,H*x.v/10)}" rx="2" style="fill:rgba(205,92,60,${(0.35+0.65*x.v/10).toFixed(2)})"><title>${fmt(x.k)}: ${x.v}/10</title></rect>`).join('')}
+    <text x="0" y="${H+12}" font-size="9" fill="var(--muted)">${fmt(vals[0].k).slice(0,6)}</text><text x="${W}" y="${H+12}" font-size="9" fill="var(--muted)" text-anchor="end">heute</text></svg>`;
+  // Auslöser
+  const since=addDays(new Date(),-30).toISOString(), cnt={};
+  (S.cravings||[]).filter(c=>c.t>=since&&c.tr).forEach(c=>cnt[c.tr]=(cnt[c.tr]||0)+1);
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5), mx=top.length?top[0][1]:1;
+  document.getElementById('cTop').innerHTML=top.length?top.map(([k,v])=>`<div style="margin:8px 0"><div class="small" style="display:flex;justify-content:space-between"><span style="color:var(--ink)">${k}</span><span>${v}×</span></div><div class="progress" style="margin:4px 0 0"><i style="width:${v/mx*100}%;background:rgba(205,92,60,.8)"></i></div></div>`).join(''):'<p class="small" style="margin:0">Wenn du beim Eintragen einen Auslöser wählst, siehst du hier, was dich am häufigsten triggert.</p>';
+}
+function cravSummary(from,to){
+  const logs=(S.cravings||[]).filter(c=>{const k=keyOf(new Date(c.t));return k>=from&&k<=to;});
+  const cnt={}; logs.forEach(c=>{if(c.tr)cnt[c.tr]=(cnt[c.tr]||0)+1;});
+  let hi=0,peak=null; for(let d=parse(from);keyOf(d)<=to;d=addDays(d,1)){const v=dayCrav(keyOf(d)); if(v!=null){if(v>=7)hi++; peak=peak==null?v:Math.max(peak,v);}}
+  return {n:logs.length,hi,peak,top:Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3)};
+}
+
+/* ---------- Bericht senden / teilen ---------- */
+function quickReport(){
+  if(!(S.settings.therapist||'').includes('@')){show('report');const el=document.getElementById('r-to');el.focus();toast('Bitte zuerst die E-Mail-Adresse eintragen');return;}
+  sendMail();
+}
+function csvFile(){const {csv,name}=buildCsv();return new File([csv],name,{type:'text/csv'});}
+async function shareReport(){
+  const text=reportText(), title='Abstinenzbericht'+(S.settings.pid?' '+S.settings.pid:'');
+  try{
+    const f=csvFile();
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({title,text,files:[f]});return;}
+    if(navigator.share){await navigator.share({title,text});return;}
+  }catch(e){if(e&&e.name==='AbortError')return;}
+  copyReport(); toast('Teilen wird hier nicht unterstützt. Text wurde kopiert.');
+}
+
+/* ---------- Sicherung, Installation ---------- */
+function importData(input){
+  const f=input.files&&input.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result); if(!d||typeof d.entries!=='object') throw 0;
+    if(!confirm('Sicherung vom Gerät laden? Die aktuellen Daten in dieser App werden ersetzt.')) return;
+    S=d; S.settings=S.settings||{}; S.cravings=S.cravings||[]; S.settings.setup=true; save(); show('today'); toast('Sicherung geladen');
+  }catch(e){toast('Diese Datei ist keine gültige Sicherung');} input.value='';};
+  r.readAsText(f);
+}
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;document.getElementById('installBtn').classList.remove('hidden');});
+function installApp(){if(installEvt){installEvt.prompt();installEvt=null;document.getElementById('installBtn').classList.add('hidden');}}
+if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{});}
+
+/* ---------- Setup & Daten ---------- */
+function finishSetup(){
+  S.settings.name=document.getElementById('s-name').value.trim();
+  S.settings.substance=document.getElementById('s-subst').value.trim();
+  S.settings.start=document.getElementById('s-start').value||todayKey();
+  S.settings.therapist=document.getElementById('s-ther').value.trim();
+  S.settings.setup=true; save(); show('today');
+}
+function loadDemo(){
+  const t=new Date(), start=addDays(t,-62);
+  S={settings:{name:'M.K.',substance:'Alkohol',start:keyOf(start),cost:'9',pid:'ST-0421',clinic:'Beispielklinik',therapist:'praxis@beispiel.de',setup:true},entries:{}};
+  const notes={50:'Familienfeier, war schwer, habe früh verlassen.',38:'Selbsthilfegruppe tat gut.',21:'Streit auf der Arbeit.',20:'Am Abend getrunken. Habe es meiner Therapeutin erzählt.',12:'Lange spazieren gewesen.'};
+  for(let i=62;i>=1;i--){
+    const k=keyOf(addDays(t,-i)); if(i===45||i===30||i===9||i===8) continue; // einige nicht eingetragene Tage
+    const lapse=(i===20);
+    const crav=lapse?8:Math.max(0,Math.round(6-(62-i)/14+(i%5===0?3:0)+((i*7)%3)-1));
+    S.entries[k]={s:lapse?'lapse':'abst',q:lapse?6:0,c:Math.min(10,crav),m:lapse?0:Math.min(4,1+Math.floor((62-i)/18)+(i%4===0?-1:0)),n:notes[i]||'',src:'t'};
+  }
+  S.settings.anchors=[{d:keyOf(addDays(t,-50)),l:'Familienfeier'},{d:keyOf(addDays(t,-9)),l:'Geburtstag Freund'}];
+  S.cravings=[]; const tr=['Stress','Langeweile','Feier / Gesellschaft','Gewohnheit / Uhrzeit','Streit','Einsamkeit'];
+  for(let i=40;i>=0;i--){ if(i%3===1) continue; const d=addDays(t,-i); d.setHours(18+(i%4),(i*13)%60,0,0); if(d>new Date()) d.setTime(Date.now()-3600e3);
+    const v=Math.max(1,Math.min(10,Math.round(7-(40-i)/9+(i===20?3:0)+(i%7===0?2:0))));
+    S.cravings.push({t:d.toISOString(),v,tr:i%2?tr[i%tr.length]:null,n:i===20?'Nach dem Streit sehr stark.':''}); }
+  save(); viewMonth=new Date(); viewMonth.setDate(1); show('today'); toast('Beispieldaten geladen');
+}
+function exportData(){
+  const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='abstinenzkalender-'+todayKey()+'.json';a.click();
+}
+function wipe(){
+  if(!confirm('Wirklich alle Einträge und Angaben löschen?')) return;
+  S={settings:{},entries:{},cravings:[]}; save(); show('setup');
+}
+
+load();
+document.getElementById('s-start').value=todayKey();
+show(S.settings.setup?'today':'setup');
+</script>
+</body>
+</html>
